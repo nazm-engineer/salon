@@ -1,0 +1,14 @@
+# Default owner for everything
+*                   @asjadt @nazm-engineer @devnazmul @rifat3232
+
+# Protected files — require security-lead review
+/.gitignore         @asjadt @nazm-engineer @devnazmul @rifat3232
+/.github/           @asjadt @nazm-engineer @devnazmul @rifat3232
+/.vscode/           @asjadt @nazm-engineer @devnazmul @rifat3232
+/package.json       @asjadt @nazm-engineer @devnazmul @rifat3232
+/package-lock.json  @asjadt @nazm-engineer @devnazmul @rifat3232
+/yarn.lock          @asjadt @nazm-engineer @devnazmul @rifat3232
+/vite.config.ts     @asjadt @nazm-engineer @devnazmul @rifat3232
+/tsconfig.json      @asjadt @nazm-engineer @devnazmul @rifat3232
+/.github/CODEOWNERS @asjadt @nazm-engineer @devnazmul @rifat3232
+

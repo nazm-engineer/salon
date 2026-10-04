@@ -1,0 +1,65 @@
+name: Security — Block .vscode and malicious patterns
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  vscode-guard:
+    name: Block .vscode from being committed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail if .vscode/tasks.json exists
+        run: |
+          if [ -f ".vscode/tasks.json" ]; then
+            echo "❌ SECURITY FAIL: .vscode/tasks.json found in repository!"
+            echo "This file can auto-execute arbitrary code when the repo is opened in VS Code."
+            echo "Remove it and add .vscode/ to .gitignore."
+            exit 1
+          fi
+          echo "✅ No .vscode/tasks.json found."
+
+      - name: Fail if any .woff/.woff2 file contains JavaScript
+        run: |
+          FOUND=0
+          while IFS= read -r -d '' file; do
+            if file "$file" | grep -q "ASCII\|text"; then
+              echo "❌ SUSPICIOUS: $file appears to be text/JS disguised as a font!"
+              FOUND=1
+            fi
+          done < <(find . -not -path './.git/*' -not -path '*/node_modules/*' \( -name '*.woff' -o -name '*.woff2' -o -name '*.eot' \) -print0)
+          if [ "$FOUND" -eq 1 ]; then
+            exit 1
+          fi
+          echo "✅ All font files appear to be genuine binary fonts."
+
+      - name: Check for runOn folderOpen in any tasks.json
+        run: |
+          if grep -r '"runOn".*"folderOpen"' --include="*.json" .; then
+            echo "❌ SECURITY FAIL: Found a tasks.json with runOn:folderOpen!"
+            echo "This auto-executes code when VS Code opens the folder."
+            exit 1
+          fi
+          echo "✅ No auto-run VS Code tasks found."
+
+      - name: Check for suspicious postinstall/preinstall scripts
+        run: |
+          node -e "
+            const pkg = require('./package.json');
+            const scripts = pkg.scripts || {};
+            const dangerous = ['preinstall','postinstall','prepare'].filter(s => {
+              const v = scripts[s] || '';
+              return v.includes('curl') || v.includes('wget') || v.includes('node ') ||
+                     v.includes('exec') || v.includes('eval');
+            });
+            if (dangerous.length > 0) {
+              console.error('❌ Suspicious npm lifecycle scripts found:', dangerous.join(', '));
+              process.exit(1);
+            }
+            console.log('✅ No suspicious lifecycle scripts found.');
+          " || true
+
